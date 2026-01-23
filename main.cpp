@@ -1,9 +1,20 @@
+#include <cmath>
 #include <fstream>
 #include <glad/glad.h>
 #include <iostream>
 #include <sstream>
 #include <string>
 
+float wrap_2pi(float x) {
+  float two_pi = 2.0f * M_PI;
+  float result = fmod(x, two_pi);
+  // fmod can return negative values, so normalize to [-2π, 2π]
+  if (result > two_pi)
+    result -= two_pi;
+  if (result < -two_pi)
+    result += two_pi;
+  return result;
+}
 // Function to read shader source code from a file
 #include <GLFW/glfw3.h>
 std::string readShaderSource(const std::string &filePath) {
@@ -124,33 +135,34 @@ int main() {
       createShaderProgram(vertexShaderSource, fragmentShaderSource);
 
   // Define a simple vec2 struct
-  struct vec2 {
-    float x, y;
+  struct vec4 {
+    float x, y, amp, phase;
   };
 
   // Create some data
-  const int n_points = 4;
-  vec2 points[n_points] = {
-      {0.1f, 0.1f},
-      {0.1f, 0.2f},
-      {0.1f, 0.3f},
-      {0.1f, 0.4f},
-  };
+  const int n_points = 8;
+  vec4 points[n_points * 2 + 1];
+  float d = 0.02843;
+  points[0] = {0.1, 0.5, 1, 0};
+  float p;
+  for (int i = 1; i < n_points + 1; i++) {
+    p = d * 3.14157;
+    points[2 * i] = {points[0].x, points[0].y + d * i, 1, p};
+    points[2 * i + 1] = {points[0].x, points[0].y - d * i, 1, -p};
+  }
   float n = (float)n_points;
+  int n_loc = glGetUniformLocation(shaderProgram, "n");
+  int points_loc = glGetUniformLocation(shaderProgram, "points");
+  int zoom_loc = glGetUniformLocation(shaderProgram, "zoom");
 
   while (!glfwWindowShouldClose(window)) {
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
     glUseProgram(shaderProgram);
-
-    // Get uniform locations
-    int n_loc = glGetUniformLocation(shaderProgram, "n");
-    int points_loc = glGetUniformLocation(shaderProgram, "points");
-
-    // Set uniforms
     glUniform1f(n_loc, n);
-    glUniform2fv(points_loc, n_points, (const float *)points);
+    glUniform1f(zoom_loc, 400);
+    glUniform4fv(points_loc, n_points * 2 + 1, (const float *)points);
 
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
