@@ -140,15 +140,14 @@ int main() {
   };
 
   // Create some data
-  const int n_points = 8;
+  const int n_points = 5;
   vec4 points[n_points * 2 + 1];
-  float d = 0.02843;
-  points[0] = {0.1, 0.5, 1, 0};
+  float d = 3.14157 / 100;
+  points[0] = {0.1, 0.1, 1, 0};
   float p;
-  for (int i = 1; i < n_points + 1; i++) {
-    p = d * 3.14157;
-    points[2 * i] = {points[0].x, points[0].y + d * i, 1, p};
-    points[2 * i + 1] = {points[0].x, points[0].y - d * i, 1, -p};
+  for (int i = 0; i < n_points * 2 + 1; i++) {
+    p = d * (i + 1);
+    points[i] = {points[0].x, points[0].y + d * i, 1, p};
   }
   float n = (float)n_points;
   int n_loc = glGetUniformLocation(shaderProgram, "n");
@@ -161,7 +160,7 @@ int main() {
 
     glUseProgram(shaderProgram);
     glUniform1f(n_loc, n);
-    glUniform1f(zoom_loc, 400);
+    glUniform1f(zoom_loc, 100);
     glUniform4fv(points_loc, n_points * 2 + 1, (const float *)points);
 
     glBindVertexArray(VAO);
