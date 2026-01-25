@@ -1,10 +1,12 @@
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_opengl3.h"
 #include <cmath>
 #include <fstream>
 #include <glad/glad.h>
 #include <iostream>
 #include <sstream>
 #include <string>
-
 float wrap_2pi(float x) {
   float two_pi = 2.0f * M_PI;
   float result = fmod(x, two_pi);
@@ -73,8 +75,10 @@ unsigned int createShaderProgram(const std::string &vertexShader,
 }
 
 int main() {
+  float my_color[4];
+  bool my_tool_active;
   if (!glfwInit()) {
-    std::cerr << "Failed to initialize GLFW\n";
+    std::cerr << "Failed to initialize GLFw\n";
     return -1;
   }
 
@@ -138,12 +142,14 @@ int main() {
   struct vec4 {
     float x, y, amp, phase;
   };
-
-  // Create some data
-  const int n_points = 5;
+  const float pi = 3.14157;
+  const float zoom = 7;
+  const int n_points = 10;
   vec4 points[n_points * 2 + 1];
-  float d = 3.14157 / 100;
-  points[0] = {0.1, 0.1, 1, 0};
+  float frequency = 200;
+  float lambda = 2 * pi / frequency;
+  float d = lambda;
+  points[0] = {4.1, 4.1, 1, 0};
   float p;
   for (int i = 0; i < n_points * 2 + 1; i++) {
     p = d * (i + 1);
@@ -153,19 +159,47 @@ int main() {
   int n_loc = glGetUniformLocation(shaderProgram, "n");
   int points_loc = glGetUniformLocation(shaderProgram, "points");
   int zoom_loc = glGetUniformLocation(shaderProgram, "zoom");
+  int angle_loc = glGetUniformLocation(shaderProgram, "angle");
+  int frequency_loc = glGetUniformLocation(shaderProgram, "frequency");
 
+  // imgui setup
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO &io = ImGui::GetIO();
+  ImGui::StyleColorsDark();
+  ImGui_ImplGlfw_InitForOpenGL(window, true);
+  const char *glsl_version = "#version 130";
+  ImGui_ImplOpenGL3_Init(glsl_version);
+
+  float angle;
   while (!glfwWindowShouldClose(window)) {
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    // Your ImGui code here
+    ImGui::Begin("Hello, ImGui!");
+    ImGui::Text("This is some text");
+    if (ImGui::Button("Click me!"))
+      printf("Button clicked!\n");
+    ImGui::SliderFloat("angle", &angle, 0, 6.262);
+    ImGui::End();
+
+    // Rendering
+    ImGui::Render();
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
     glUseProgram(shaderProgram);
     glUniform1f(n_loc, n);
-    glUniform1f(zoom_loc, 100);
+    glUniform1f(angle_loc, angle);
+    glUniform1f(zoom_loc, zoom);
+    glUniform1f(frequency_loc, frequency);
     glUniform4fv(points_loc, n_points * 2 + 1, (const float *)points);
 
     glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
     glfwSwapBuffers(window);
     glfwPollEvents();
   }
@@ -174,7 +208,9 @@ int main() {
   glDeleteBuffers(1, &VBO);
   glDeleteBuffers(1, &EBO);
   glDeleteProgram(shaderProgram);
-
+  ImGui_ImplOpenGL3_Shutdown();
+  ImGui_ImplGlfw_Shutdown();
+  ImGui::DestroyContext();
   glfwTerminate();
   return 0;
 }
