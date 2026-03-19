@@ -12,15 +12,27 @@ void main()
   float d;
   float k = 1.;
   float phaseShift;
-  for (int i = 0; i < n; i++) {
-    d = distance(uv * zoom, points[i].xy);
-    if (d < 0.01 * zoom)
-    {
-      k = 0.;
-      break;
+  int size = 1; //size must be even
+  int sampleCount = size * size;
+  vec2 sampleOffset;
+  int corner = sampleCount / 2;
+  const float smoothingDistance = 0.01;
+  for (int j = -corner; j < corner + 1; j++) {
+    float t = 0;
+    sampleOffset = vec2(smoothingDistance * (j % size), smoothingDistance * (j / size));
+    for (int i = 0; i < n; i++) {
+      d = distance(uv * zoom, points[i].xy + sampleOffset);
+      if (d < 0.01 * zoom)
+      {
+        k = 0.;
+        break;
+      }
+      phaseShift = points[i].w * sin(angle) * frequency;
+      t += sin(d * frequency + phaseShift) * points[i].z;
     }
-    phaseShift = points[i].w * sin(angle) * frequency;
-    amp += sin(d * frequency + phaseShift) * points[i].z;
+    amp += t / sampleCount;
   }
-  FragColor = vec4(amp * k / n, -amp * k / n, 1. - k, 1.0);
+  amp = abs(amp);
+  float deAmp = sqrt(n);
+  FragColor = vec4(amp * k / deAmp, -amp * k / deAmp, 1. - k, 1.0);
 }

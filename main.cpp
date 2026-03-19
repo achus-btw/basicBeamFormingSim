@@ -143,12 +143,12 @@ int main() {
     float x, y, amp, phase;
   };
   const float pi = 3.14157;
-  const float zoom = 7;
-  const int n_points = 10;
+  const float zoom = 20;
+  const int n_points = 200;
   vec4 points[n_points * 2 + 1];
   float frequency = 200;
   float lambda = 2 * pi / frequency;
-  float d = lambda;
+  float d = lambda / 2;
   points[0] = {4.1, 4.1, 1, 0};
   float p;
   for (int i = 0; i < n_points * 2 + 1; i++) {
@@ -171,7 +171,7 @@ int main() {
   const char *glsl_version = "#version 130";
   ImGui_ImplOpenGL3_Init(glsl_version);
 
-  float angle;
+  float angle = 3.141;
   while (!glfwWindowShouldClose(window)) {
     ImGui_ImplOpenGL3_NewFrame();
     ImGui_ImplGlfw_NewFrame();
